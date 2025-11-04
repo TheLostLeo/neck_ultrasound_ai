@@ -1,0 +1,63 @@
+# Configuration for neck_ultrasound_ai
+
+paths:
+  data_dir: ./data
+  models_dir: ./models
+  outputs_dir: ./outputs
+
+training:
+  # General training parameters
+  batch_size: 8
+  epochs: 50
+  learning_rate: 0.0001
+  num_workers: 4
+  train_val_split: 0.8
+  
+  # Optimization
+  optimizer: adam
+  weight_decay: 0.0001
+  
+  # Learning rate scheduling
+  scheduler: cosine  # Options: cosine, step, plateau
+  scheduler_params:
+    T_max: 50
+    eta_min: 0.000001
+  
+  # Early stopping
+  early_stopping:
+    patience: 15
+    min_delta: 0.0001
+  
+  # Segmentation specific
+  segmentation:
+    image_size: [256, 256]
+    loss: combined  # Options: bce, dice, combined
+    bce_weight: 0.5
+    dice_weight: 0.5
+    threshold: 0.5
+  
+  # Plaque fusion specific
+  plaque_fusion:
+    image_size: [256, 256]
+    num_classes: 3  # Low, Moderate, High risk
+    use_focal_loss: false
+    focal_alpha: 0.25
+    focal_gamma: 2.0
+    img_feature_dim: 128
+    tab_feature_dim: 128
+    fusion_hidden: 128
+
+thresholds:
+  plaque_risk_high: 0.75
+  plaque_risk_moderate: 0.5
+  segmentation_mask: 0.5
+
+models:
+  segmentation: models/unet_carotid_segmentation.py
+  fusion: models/fusion_plaque_model.py
+  custom_cnn: models/cnn_custom_model.py
+
+inference:
+  mask_threshold: 0.5
+  device: cpu  # Options: cpu, cuda
+  batch_size: 1
