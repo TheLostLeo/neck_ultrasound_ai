@@ -165,7 +165,12 @@ class CombinedLoss(nn.Module):
 class FocalLoss(nn.Module):
     """Focal loss for handling class imbalance."""
     
-    def __init__(self, alpha: float = 0.25, gamma: float = 2.0):
+    def __init__(self, alpha=None, gamma: float = 2.0):
+        """
+        Args:
+            alpha: Class weights (can be scalar float or tensor of shape [num_classes])
+            gamma: Focusing parameter
+        """
         super().__init__()
         self.alpha = alpha
         self.gamma = gamma
@@ -178,7 +183,17 @@ class FocalLoss(nn.Module):
         """
         ce_loss = F.cross_entropy(pred, target, reduction='none')
         pt = torch.exp(-ce_loss)
-        focal_loss = self.alpha * (1 - pt) ** self.gamma * ce_loss
+        focal_loss = (1 - pt) ** self.gamma * ce_loss
+        
+        # Apply class weights if provided
+        if self.alpha is not None:
+            if isinstance(self.alpha, (float, int)):
+                focal_loss = self.alpha * focal_loss
+            else:
+                # alpha is a tensor of class weights [num_classes]
+                alpha_t = self.alpha[target]
+                focal_loss = alpha_t * focal_loss
+        
         return focal_loss.mean()
 
 

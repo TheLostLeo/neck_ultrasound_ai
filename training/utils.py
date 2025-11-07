@@ -167,14 +167,14 @@ class PlaqueDataset(Dataset):
         
         # Get tabular features
         tabular = row[self.tabular_cols].values.astype(np.float32)
-        tabular = (tabular - self.tabular_mean.values) / self.tabular_std.values
+        tabular = (tabular - self.tabular_mean.values.astype(np.float32)) / self.tabular_std.values.astype(np.float32)
         
         # Get target
         target = int(row[self.target_col])
         
         # Convert to tensors
         image = torch.from_numpy(image).unsqueeze(0)  # [1, H, W]
-        tabular = torch.from_numpy(tabular)            # [num_features]
+        tabular = torch.from_numpy(tabular).float()    # [num_features] - ensure float32
         
         return image, tabular, target
 

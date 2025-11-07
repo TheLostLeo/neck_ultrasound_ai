@@ -154,12 +154,12 @@ def main(args):
     )
     
     # Training utilities
+    # Checkpoint callback
     checkpoint = ModelCheckpoint(
-        checkpoint_dir=checkpoint_dir,
+        checkpoint_dir=str(checkpoint_dir),
         model_name='unet_segmentation',
-        monitor='val_loss',
-        mode='min',
-        save_best_only=True,
+        monitor='loss',  # metric name in results dict
+        mode='min'
     )
     
     early_stopping = EarlyStopping(

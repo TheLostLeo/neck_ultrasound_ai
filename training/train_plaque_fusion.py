@@ -183,7 +183,7 @@ def main(args):
     checkpoint = ModelCheckpoint(
         checkpoint_dir=checkpoint_dir,
         model_name='fusion_plaque',
-        monitor='val_loss',
+        monitor='loss',  # metric name in results dict
         mode='min',
         save_best_only=True,
     )

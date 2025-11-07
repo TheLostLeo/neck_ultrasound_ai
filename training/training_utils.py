@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import time
 from typing import Dict, Any, Optional
+import numpy as np
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
@@ -123,6 +124,11 @@ class TrainingLogger:
 
     def print_summary(self):
         print(f"Training logs written to {self.log_file}")
+    
+    def close(self):
+        """Close the TensorBoard writer."""
+        if hasattr(self, 'writer'):
+            self.writer.close()
 
 
 def get_lr_scheduler(optimizer: torch.optim.Optimizer, scheduler_type: str = 'cosine', **kwargs):
@@ -382,8 +388,15 @@ class TrainingLogger:
         final_val = self.history['val'][-1]
         
         print(f"\nFinal epoch ({final_train['epoch']}):")
-        print(f"  Train - {', '.join(f'{k}: {v:.4f}' for k, v in final_train.items() if k != 'epoch')}")
-        print(f"  Val   - {', '.join(f'{k}: {v:.4f}' for k, v in final_val.items() if k != 'epoch')}")
+        
+        # Filter out non-scalar values (like confusion_matrix)
+        train_scalars = {k: v for k, v in final_train.items() 
+                        if k != 'epoch' and not isinstance(v, (list, np.ndarray))}
+        val_scalars = {k: v for k, v in final_val.items() 
+                      if k != 'epoch' and not isinstance(v, (list, np.ndarray))}
+        
+        print(f"  Train - {', '.join(f'{k}: {v:.4f}' for k, v in train_scalars.items())}")
+        print(f"  Val   - {', '.join(f'{k}: {v:.4f}' for k, v in val_scalars.items())}")
         print("="*50 + "\n")
 
 
