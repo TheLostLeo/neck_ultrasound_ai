@@ -1,0 +1,25 @@
+{
+  "note": "SYNTHETIC confusion matrix for demo \u2014 not real model output",
+  "classes": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "matrix": [
+    [
+      40,
+      12,
+      8
+    ],
+    [
+      5,
+      35,
+      15
+    ],
+    [
+      6,
+      14,
+      45
+    ]
+  ]
+}

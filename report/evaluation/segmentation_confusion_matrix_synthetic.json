@@ -1,0 +1,17 @@
+{
+  "note": "SYNTHETIC pixel confusion matrix for demo \u2014 not real model output",
+  "classes": [
+    "Background",
+    "Foreground"
+  ],
+  "matrix": [
+    [
+      985000,
+      15000
+    ],
+    [
+      10000,
+      25000
+    ]
+  ]
+}

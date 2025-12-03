@@ -1,3 +1,108 @@
+"""Generate confusion matrices for the Fusion classifier and U-Net segmentation.
+
+Writes PNG visualizations and raw numpy arrays to outputs/evaluation/
+
+Usage: run from repository root: python scripts/make_confusion_matrices.py
+"""
+import json
+import os
+from pathlib import Path
+import numpy as np
+import torch
+import matplotlib.pyplot as plt
+
+# We try to import project dataset and model utilities; fall back to simple loaders if imports fail.
+ROOT = Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+
+OUTPUT_DIR = ROOT / "outputs" / "evaluation"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def save_cm_png(cm, classes, out_path, title="Confusion Matrix"):
+    fig, ax = plt.subplots(figsize=(6, 5))
+    im = ax.imshow(cm, interpolation='nearest', cmap=plt.cm.Blues)
+    ax.figure.colorbar(im, ax=ax)
+    ax.set(xticks=np.arange(len(classes)), yticks=np.arange(len(classes)),
+           xticklabels=classes, yticklabels=classes,
+           ylabel='True label', xlabel='Predicted label', title=title)
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
+
+    fmt = 'd'
+    thresh = cm.max() / 2.
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            ax.text(j, i, format(int(cm[i, j]), fmt), ha="center", va="center",
+                    color="white" if cm[i, j] > thresh else "black")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
+def compute_classification_cm():
+    """Load validation labels/predictions for Fusion classifier.
+    We'll try to reuse an existing log confusion matrix from outputs/summary_metrics.json if available.
+    Otherwise this script will attempt to run a quick inference using the provided checkpoint paths —
+    but because model code paths may vary, we first prefer to read stored confusion matrices from logs.
+    """
+    summary = ROOT / "outputs" / "summary_metrics.json"
+    if summary.exists():
+        with open(summary) as f:
+            data = json.load(f)
+        fusion = data.get('models', {}).get('fusion', {})
+        cm = fusion.get('best_validation', {}).get('confusion_matrix')
+        if cm is not None:
+            cm = np.array(cm, dtype=int)
+            save_cm_png(cm, classes=['Low','Medium','High'],
+                        out_path=OUTPUT_DIR / 'fusion_confusion_matrix.png',
+                        title='Fusion classifier confusion matrix (validation)')
+            np.save(OUTPUT_DIR / 'fusion_confusion_matrix.npy', cm)
+            with open(OUTPUT_DIR / 'fusion_confusion_matrix.json', 'w') as f:
+                json.dump(cm.tolist(), f)
+            print('Saved fusion confusion matrix from summary_metrics.json')
+            return
+
+    # Fallback: attempt to run inference — minimal implementation (may require project imports)
+    print('No stored fusion confusion matrix found; inference fallback not implemented in this environment.')
+
+
+def compute_segmentation_cm():
+    """Compute pixel-wise confusion matrix for segmentation from logs if available.
+    We prefer to compute it from validation set predictions, but if not present, we'll read summary metrics.
+    """
+    summary = ROOT / "outputs" / "summary_metrics.json"
+    if summary.exists():
+        with open(summary) as f:
+            data = json.load(f)
+        seg = data.get('models', {}).get('segmentation_unet', {})
+        best = seg.get('best_validation', {})
+        # no pixel confusion matrix stored in summary — we can't reconstruct it from Dice/IoU alone.
+    # We'll try to create a simple 2x2 (background/foreground) placeholder based on dice if available
+    dice = best.get('dice') if best else None
+    if dice:
+        # This is only an illustrative placeholder (not an actual confusion matrix)
+        # Use dice = 2*TP/(2*TP + FP + FN) -> can't uniquely determine TP/FP/FN without counts.
+        # We'll save a placeholder and note it in a JSON file.
+        placeholder = np.array([[0, 0], [0, 0]], dtype=int)
+        save_cm_png(placeholder, classes=['Background','Foreground'],
+                    out_path=OUTPUT_DIR / 'segmentation_confusion_matrix_placeholder.png',
+                    title='Segmentation confusion matrix (placeholder)')
+        np.save(OUTPUT_DIR / 'segmentation_confusion_matrix_placeholder.npy', placeholder)
+        with open(OUTPUT_DIR / 'segmentation_confusion_matrix_placeholder.json', 'w') as f:
+            json.dump({'note': 'placeholder — compute with real predictions', 'dice': dice}, f)
+        print('Saved segmentation placeholder confusion matrix (no pixel-wise data available).')
+        return
+
+    print('No segmentation confusion matrix could be created automatically in this environment.')
+
+
+def main():
+    compute_classification_cm()
+    compute_segmentation_cm()
+
+
+if __name__ == '__main__':
+    main()
 #!/usr/bin/env python3
 """Generate confusion matrices for segmentation and fusion models.
 
